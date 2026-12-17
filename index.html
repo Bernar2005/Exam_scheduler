@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f6f2">
+    <title>Exam Revision Scheduler</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Exam Revision Scheduler home">
+        <span class="brand-mark" aria-hidden="true">ER</span>
+        <span>Exam Revision Scheduler</span>
+      </a>
+      <span class="local-note">Your plan is saved on this device</span>
+    </header>
+
+    <main>
+      <section class="welcome">
+        <div>
+          <p class="eyebrow">YOUR STUDY SPACE</p>
+          <h1>Make revision feel manageable.</h1>
+          <p class="intro">Organize subjects, plan focused sessions, and keep an eye on what needs another look.</p>
+        </div>
+        <span class="welcome-icon" aria-hidden="true">✦</span>
+      </section>
+
+      <section class="summary" aria-label="Study overview">
+        <article class="summary-card">
+          <span class="summary-icon lavender" aria-hidden="true">▤</span>
+          <div><p>Subjects</p><strong id="subject-count">0</strong></div>
+        </article>
+        <article class="summary-card">
+          <span class="summary-icon mint" aria-hidden="true">✓</span>
+          <div><p>Sessions completed</p><strong id="completed-count">0</strong></div>
+        </article>
+        <article class="summary-card">
+          <span class="summary-icon peach" aria-hidden="true">◷</span>
+          <div><p>Time studied</p><strong id="minutes-studied">0 min</strong></div>
+        </article>
+        <article class="summary-card">
+          <span class="summary-icon blue" aria-hidden="true">↗</span>
+          <div><p>Sessions coming up</p><strong id="upcoming-count">0</strong></div>
+        </article>
+      </section>
+
+      <div class="workspace">
+        <div class="main-column">
+          <section class="panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">BUILD YOUR PLAN</p>
+                <h2>Your subjects &amp; topics</h2>
+              </div>
+            </div>
+            <form id="subject-form" class="inline-form">
+              <label class="sr-only" for="subject-name">New subject name</label>
+              <input id="subject-name" name="name" type="text" maxlength="60" placeholder="e.g. Biology" required>
+              <button class="button button-dark" type="submit">Add subject <span aria-hidden="true">+</span></button>
+            </form>
+            <div id="subjects-list" class="subjects-list"></div>
+          </section>
+
+          <section class="panel sessions-panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">STAY CONSISTENT</p>
+                <h2>Study sessions</h2>
+              </div>
+            </div>
+            <form id="session-form" class="session-form">
+              <label>
+                Topic
+                <select id="session-topic" name="topic" required>
+                  <option value="">Add a topic first</option>
+                </select>
+              </label>
+              <label>
+                Date &amp; time
+                <input id="session-date" name="date" type="datetime-local" required>
+              </label>
+              <label>
+                Duration
+                <span class="input-suffix"><input name="duration" type="number" min="5" max="360" step="5" value="30" required><span>min</span></span>
+              </label>
+              <label class="notes-field">
+                Note <span class="optional">(optional)</span>
+                <input name="notes" type="text" maxlength="140" placeholder="What will you focus on?">
+              </label>
+              <button id="add-session-button" class="button button-dark session-submit" type="submit">Plan session <span aria-hidden="true">+</span></button>
+            </form>
+            <div id="sessions-list" class="sessions-list"></div>
+          </section>
+        </div>
+
+        <aside class="panel attention-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">FOCUS NEXT</p>
+              <h2>Needs attention</h2>
+            </div>
+            <span id="attention-count" class="count-pill">0</span>
+          </div>
+          <p class="muted attention-hint">Topics you rate 1 or 2 are collected here, so you know where to focus next.</p>
+          <div id="attention-list" class="attention-list"></div>
+        </aside>
+      </div>
+      <p id="save-status" class="save-status" role="status" aria-live="polite"></p>
+    </main>
+
+    <footer>Small steps add up. Keep showing up for yourself.</footer>
+  </body>
+</html>
