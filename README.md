@@ -1,4 +1,4 @@
-# Exam Revision Scheduler
+# Exam_scheduler
 
 Full-stack Java web app for planning revision sessions, tracking progress, and analyzing study habits.
 
