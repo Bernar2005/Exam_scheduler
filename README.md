@@ -46,3 +46,26 @@ WAR output:
 
 Deploy to Tomcat and open:
 `http://localhost:8080/Exam_Schedule-1.0-SNAPSHOT/`
+
+## API documentation and production verification
+
+The complete OpenAPI 3 contract is available in [openapi.yaml](openapi.yaml).
+The deployed application also serves it at `/openapi.yaml`. Import the file into
+Swagger Editor or an OpenAPI-compatible client. For hosted usage choose the
+`/api/v1` server and retain the session cookie and CSRF token as described in
+[the Thunder Client guide](API_THUNDER_CLIENT.md).
+
+Vercel builds the application using `Dockerfile.vercel`. Configure the
+`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DRIVER` and `DB_DIALECT`
+environment variables in the project settings. The Neon database must have
+the schema from `src/main/resources/db/schema-postgres.sql`.
+
+To verify a deployed API, run
+
+```powershell
+.\scripts-smoke.ps1 -BaseUrl 'https://YOUR-HOST/api/v1'
+```
+
+For a read-only authenticated check, set `SMOKE_EMAIL` and
+`SMOKE_PASSWORD` in the current environment before running the script.
+Never commit credentials. The check verifies login and database-backed reads.
