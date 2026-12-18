@@ -9,7 +9,9 @@ import org.example.exam_schedule.dao.*;
 import org.example.exam_schedule.model.*;
 import org.example.exam_schedule.util.PasswordUtil;
 import org.example.exam_schedule.util.ApiSession;
+import org.example.exam_schedule.util.ValidationUtil;
 import java.io.IOException;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
@@ -33,6 +35,11 @@ public class ApiServlet extends HttpServlet {
         try {
             if(path.equals("/")&&method.equals("GET")){write(resp,200,map("name","Exam Schedule API","version","v1","csrfToken","/api/v1/auth/csrf","login","/api/v1/auth/login","subjects","/api/v1/subjects","topics","/api/v1/topics","sessions","/api/v1/sessions","progress","/api/v1/progress"));return;}
             if(path.equals("/auth/csrf")&&method.equals("GET")){ApiSession.State state=ApiSession.read(req);if(state==null)state=ApiSession.issue(req,resp,null);write(resp,200,Map.of("csrfToken",ApiSession.csrf(state)));return;}
+            if(path.equals("/auth/register")){
+                if(method.equals("POST")) register(req,resp);
+                else method(resp,"POST");
+                return;
+            }
             if(path.equals("/auth/login")){
                 if(method.equals("GET")){
                     resp.setHeader("Cache-Control","no-store");
@@ -54,6 +61,32 @@ public class ApiServlet extends HttpServlet {
           catch(BadRequest e){error(resp,400,"invalid_request",e.getMessage());}
           catch(DateTimeParseException e){error(resp,400,"invalid_request","Date/time must use ISO format.");}
           catch(Exception e){LOG.log(Level.SEVERE,"API request failed",e);error(resp,500,"internal_error","The request could not be completed.");}
+    }
+
+    private void register(HttpServletRequest q,HttpServletResponse r)throws IOException{
+        JsonNode b=body(q);
+        String name=text(b,"name"), email=text(b,"email"), password=text(b,"password");
+        if(name==null||name.trim().length()<2||name.trim().length()>120)
+            throw new BadRequest("Name must be between 2 and 120 characters.");
+        if(!ValidationUtil.isValidEmail(email)||email.trim().length()>190)
+            throw new BadRequest("Provide a valid email address.");
+        if(!ValidationUtil.isValidPassword(password)||password.length()>128)
+            throw new BadRequest("Password must be 8 to 128 characters and include upper, lower and numeric characters.");
+        email=email.trim().toLowerCase(Locale.ROOT);
+        if(users.emailExists(email)){error(r,409,"email_exists","An account with this email already exists.");return;}
+        User user=new User();
+        user.setName(name.trim());user.setEmail(email);user.setPassword(PasswordUtil.hashPassword(password));user.setRole("student");
+        int id;
+        try { id=users.create(user); }
+        catch(RuntimeException e){
+            for(Throwable cause=e;cause!=null;cause=cause.getCause()){
+                if(cause instanceof SQLException sql && "23505".equals(sql.getSQLState())){
+                    error(r,409,"email_exists","An account with this email already exists.");return;
+                }
+            }
+            throw e;
+        }
+        write(r,201,map("userId",id,"name",user.getName(),"email",email,"role","student"));
     }
 
     private void login(HttpServletRequest q,HttpServletResponse r)throws IOException{

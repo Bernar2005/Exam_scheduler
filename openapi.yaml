@@ -50,6 +50,36 @@ paths:
                 required: [csrfToken]
                 properties:
                   csrfToken: { type: string }
+  /auth/register:
+    post:
+      tags: [Authentication]
+      operationId: post_auth_register
+      summary: Register a student account
+      description: Creates a student account. Sign in separately after registration.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 120 }
+                email: { type: string, format: email, maxLength: 190 }
+                password: { type: string, format: password, minLength: 8, maxLength: 128, description: Include uppercase, lowercase and a number. }
+            example: { name: Student Example, email: student@example.com, password: Example123 }
+      responses:
+        '201':
+          description: Student account created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '409': { description: Email already registered }
   /auth/login:
     get:
       tags: [Authentication]
