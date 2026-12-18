@@ -8,6 +8,7 @@ import jakarta.servlet.http.*;
 import org.example.exam_schedule.dao.*;
 import org.example.exam_schedule.model.*;
 import org.example.exam_schedule.util.PasswordUtil;
+import org.example.exam_schedule.util.ApiSession;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -31,9 +32,9 @@ public class ApiServlet extends HttpServlet {
         String path=Optional.ofNullable(req.getPathInfo()).orElse("/"), method=req.getMethod();
         try {
             if(path.equals("/")&&method.equals("GET")){write(resp,200,map("name","Exam Schedule API","version","v1","csrfToken","/api/v1/auth/csrf","login","/api/v1/auth/login","subjects","/api/v1/subjects","topics","/api/v1/topics","sessions","/api/v1/sessions","progress","/api/v1/progress"));return;}
-            if(path.equals("/auth/csrf")&&method.equals("GET")){Object t=req.getSession().getAttribute("csrfToken");if(t==null){error(resp,500,"csrf_unavailable","Could not create security token.");return;}write(resp,200,Map.of("csrfToken",t));return;}
+            if(path.equals("/auth/csrf")&&method.equals("GET")){ApiSession.State state=ApiSession.read(req);if(state==null)state=ApiSession.issue(req,resp,null);write(resp,200,Map.of("csrfToken",ApiSession.csrf(state)));return;}
             if(path.equals("/auth/login")){if(method.equals("POST")){login(req,resp);}else{method(resp,"POST");}return;}
-            if(path.equals("/auth/logout")&&method.equals("POST")){HttpSession s=req.getSession(false);if(s!=null)s.invalidate();resp.setStatus(204);return;}
+            if(path.equals("/auth/logout")&&method.equals("POST")){ApiSession.clear(req,resp);resp.setStatus(204);return;}
             SessionUser u=currentUser(req);if(u==null){error(resp,401,"unauthorized","Log in to use this API.");return;}
             if(path.equals("/auth/me")&&method.equals("GET")){write(resp,200,map("userId",u.getUserId(),"name",u.getName(),"email",u.getEmail(),"role",u.getRole()));return;}
             if(path.equals("/subjects")||path.startsWith("/subjects/")){subject(req,resp,u,path,method);return;}
@@ -50,7 +51,7 @@ public class ApiServlet extends HttpServlet {
     private void login(HttpServletRequest q,HttpServletResponse r)throws IOException{
         JsonNode b=body(q);String email=text(b,"email"),password=text(b,"password");if(email==null||password==null||email.isBlank()||password.isBlank())throw new BadRequest("email and password are required.");
         Optional<User> f=users.findByEmail(email.trim());if(f.isEmpty()||!PasswordUtil.verifyPassword(password,f.get().getPassword())){error(r,401,"invalid_credentials","Email or password is incorrect.");return;}
-        User x=f.get();HttpSession s=q.getSession();q.changeSessionId();s.setAttribute("currentUser",new SessionUser(x.getUserId(),x.getName(),x.getEmail(),x.getRole()));s.removeAttribute("csrfToken");
+        User x=f.get();ApiSession.issue(q,r,new SessionUser(x.getUserId(),x.getName(),x.getEmail(),x.getRole()));
         write(r,200,map("userId",x.getUserId(),"name",x.getName(),"email",x.getEmail(),"role",x.getRole(),"message","Login successful. Fetch a new CSRF token before changing data."));
     }
 
@@ -78,7 +79,7 @@ public class ApiServlet extends HttpServlet {
     }
 
     private static Map<String,Object> sessionMap(StudySession x){return map("sessionId",x.getSessionId(),"topicId",x.getTopicId(),"topicName",x.getTopicName(),"subjectId",x.getSubjectId(),"subjectName",x.getSubjectName(),"scheduledDate",x.getScheduledDate()==null?null:x.getScheduledDate().toString(),"scheduledTime",x.getScheduledTime()==null?null:x.getScheduledTime().toString(),"duration",x.getDuration(),"status",x.getStatus());}
-    private static SessionUser currentUser(HttpServletRequest q){HttpSession s=q.getSession(false);Object x=s==null?null:s.getAttribute("currentUser");return x instanceof SessionUser u?u:null;}
+    private static SessionUser currentUser(HttpServletRequest q){ApiSession.State state=ApiSession.read(q);return state==null?null:state.user();}
     private static JsonNode body(HttpServletRequest q)throws IOException{String ct=q.getContentType();if(ct==null||!ct.toLowerCase(Locale.ROOT).startsWith("application/json"))throw new BadRequest("Send JSON with Content-Type: application/json.");JsonNode b=JSON.readTree(q.getInputStream());if(b==null||!b.isObject())throw new BadRequest("Request body must be a JSON object.");return b;}
     private static String text(JsonNode b,String k){JsonNode n=b.get(k);return n==null||n.isNull()?null:n.asText(null);}
     private static String requiredName(JsonNode b,String k){String s=text(b,k);if(s==null||s.trim().length()<2||s.trim().length()>100)throw new BadRequest(k+" must be between 2 and 100 characters.");return s.trim();}

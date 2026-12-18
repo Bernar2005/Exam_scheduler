@@ -1,5 +1,6 @@
 package org.example.exam_schedule.web.filter;
 
+import org.example.exam_schedule.util.ApiSession;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -32,6 +33,19 @@ public class CsrfFilter implements Filter {
         HttpServletResponse httpResponse = (HttpServletResponse) response;
         String path = getContextRelativePath(httpRequest);
 
+        // API sessions are signed so they survive container restarts and scaling.
+        if (path.startsWith("/api/v1/")) {
+            httpResponse.setHeader("Cache-Control", "no-store");
+            if (PROTECTED_METHODS.contains(httpRequest.getMethod()) && !ApiSession.validCsrf(httpRequest)) {
+                httpResponse.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                httpResponse.setContentType("application/json");
+                httpResponse.setCharacterEncoding("UTF-8");
+                httpResponse.getWriter().write("{\"error\":{\"code\":\"csrf_invalid\",\"message\":\"Fetch /api/v1/auth/csrf and send its token in X-CSRF-Token.\"}}");
+                return;
+            }
+            chain.doFilter(request, response);
+            return;
+        }
         if (isStaticAsset(path)) {
             chain.doFilter(request, response);
             return;

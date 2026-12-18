@@ -40,8 +40,15 @@ The container deploys the WAR at the root context. Its API base URL is:
 https://<your-host>/api/v1
 ```
 
-For a local container, use `http://localhost:8080/api/v1/`. The entry-point request should return the API name and route list. Then use the authentication flow in `API_THUNDER_CLIENT.md`; keep the `JSESSIONID` cookie and obtain a fresh CSRF token after login.
+For a local container, use `http://localhost:8080/api/v1/`. The entry-point request should return the API name and route list. Then use the authentication flow in `API_THUNDER_CLIENT.md`; keep the `EXAM_API_SESSION` cookie and obtain a fresh CSRF token after login.
 
 The OpenAPI contract is in `openapi.yaml`. Update its `servers` URL to the assigned production host after deployment.
 
 A hosted URL is only available after a Docker-capable hosting service has built and started the image. The database settings are injected at run time, so they are not exposed in the image.
+
+The API uses an HTTP-only signed `EXAM_API_SESSION` cookie, which works across
+container instances. The CSRF token is bound to this cookie and rotates on login.
+Sessions expire after eight hours. The signing key is generated securely and stored in the PostgreSQL table
+`api_session_signing_key`. The database role needs permission to create this
+table on first use. Treat database backups as sensitive.
+The JSP interface continues to use Tomcat sessions.

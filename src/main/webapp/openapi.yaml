@@ -5,7 +5,7 @@ info:
   description: >-
     Session-based API for managing a user's exam revision subjects, topics,
     study sessions, and progress. Mutating requests require a CSRF token tied
-    to the same JSESSIONID cookie.
+    to the same EXAM_API_SESSION cookie. Signed API sessions work across container instances and expire after eight hours.
 servers:
   - url: /api/v1
     description: Current hosted application
@@ -34,7 +34,7 @@ paths:
     get:
       tags: [Authentication]
       summary: Get the CSRF token for the current session
-      description: Also creates the session and returns its JSESSIONID cookie if needed.
+      description: Also creates the session and returns its EXAM_API_SESSION cookie if needed.
       security: []
       responses:
         '200':
@@ -73,7 +73,7 @@ paths:
           description: Signed in; keep the returned session cookie
           headers:
             Set-Cookie:
-              description: Rotated JSESSIONID session cookie.
+              description: Rotated EXAM_API_SESSION session cookie.
               schema: { type: string }
           content:
             application/json:
@@ -378,7 +378,7 @@ components:
     sessionCookie:
       type: apiKey
       in: cookie
-      name: JSESSIONID
+      name: EXAM_API_SESSION
   parameters:
     CsrfToken:
       name: X-CSRF-Token
@@ -399,6 +399,7 @@ components:
         email: { type: string, format: email }
         password: { type: string, format: password }
     User:
+      example: { userId: 1, name: Student Example, email: student@example.com, role: student }
       type: object
       properties:
         userId: { type: integer }
@@ -412,6 +413,7 @@ components:
       properties:
         subjectName: { type: string, minLength: 2, maxLength: 100 }
     Subject:
+      example: { subjectId: 1, subjectName: Biology }
       allOf:
         - $ref: '#/components/schemas/SubjectInput'
         - type: object
