@@ -6,6 +6,15 @@
 
     <display-name>Exam Revision Scheduler</display-name>
 
+    <filter>
+        <filter-name>databaseWebSessions</filter-name>
+        <filter-class>org.example.exam_schedule.web.session.DatabaseWebSessionFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>databaseWebSessions</filter-name>
+        <url-pattern>/*</url-pattern>
+        <dispatcher>REQUEST</dispatcher>
+    </filter-mapping>
     <session-config>
         <session-timeout>30</session-timeout>
     </session-config>
