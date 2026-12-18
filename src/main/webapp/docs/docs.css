@@ -1,0 +1,5 @@
+body { margin: 0; background: #fafafa; }
+.guide { max-width: 1400px; margin: 0 auto; padding: 20px 30px; color: #17324d; font: 16px/1.5 system-ui, sans-serif; }
+.guide h1 { margin: 0; font-size: 1.7rem; }
+.guide p { margin: 8px 0; }
+.guide ol { margin: 8px 0; }

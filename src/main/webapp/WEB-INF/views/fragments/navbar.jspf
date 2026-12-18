@@ -50,6 +50,7 @@
                 <fmt:message key="nav.adminUsers"/>
             </a>
         </c:if>
+        <a href="${pageContext.request.contextPath}/docs/index.html">API Explorer</a>
     </nav>
     <div class="toolbar">
         <div class="lang-switch">

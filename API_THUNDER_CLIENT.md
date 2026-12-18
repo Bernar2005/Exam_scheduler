@@ -1,3 +1,7 @@
+# Swagger API Explorer
+
+Open /docs/index.html on the hosted application or your local Tomcat context. Select POST /auth/login, choose Try it out, enter your registered account credentials, and select Execute. Then use GET /auth/me to verify the session. Swagger automatically fetches the CSRF token for write requests and retains the session cookie in your browser. Changes affect real account data.
+
 # Exam Scheduler API (Thunder Client)
 
 Base URL for the current Tomcat deployment:

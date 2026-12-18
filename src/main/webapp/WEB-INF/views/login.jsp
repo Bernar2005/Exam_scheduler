@@ -31,6 +31,7 @@
         <a class="auth-link" href="${pageContext.request.contextPath}/register">
             <fmt:message key="auth.switchToRegister"/>
         </a>
+        <a class="auth-link" href="${pageContext.request.contextPath}/docs/index.html">Swagger API Explorer</a>
     </section>
 </main>
 </body>
