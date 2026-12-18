@@ -1,0 +1,9 @@
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<fmt:setLocale value="${sessionScope.lang}" />
+<fmt:setBundle basename="i18n.messages" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${pageTitle} | <fmt:message key="app.title"/></title>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/styles.css">
+<script defer src="${pageContext.request.contextPath}/assets/js/app.js"></script>

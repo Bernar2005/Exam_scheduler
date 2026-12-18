@@ -1,0 +1,9 @@
+.git
+.idea
+.mvn
+target
+uploads
+assessment
+.env
+.env.*
+*.war

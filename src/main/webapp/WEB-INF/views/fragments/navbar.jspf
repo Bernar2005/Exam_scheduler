@@ -1,0 +1,72 @@
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<fmt:setLocale value="${sessionScope.lang}" />
+<fmt:setBundle basename="i18n.messages" />
+<c:url var="langEnUrl" value="/set-language">
+    <c:param name="lang" value="en"/>
+    <c:param name="redirect" value="${currentPath}"/>
+</c:url>
+<c:url var="langEsUrl" value="/set-language">
+    <c:param name="lang" value="es"/>
+    <c:param name="redirect" value="${currentPath}"/>
+</c:url>
+
+<header class="app-header">
+    <div class="brand-wrap">
+        <div class="brand-mark">ER</div>
+        <div>
+            <h1 class="brand-title"><fmt:message key="app.title"/></h1>
+            <p class="brand-subtitle"><fmt:message key="app.subtitle"/></p>
+        </div>
+    </div>
+    <nav class="main-nav">
+        <a href="${pageContext.request.contextPath}/dashboard"
+           class="${currentPath == '/dashboard' ? 'active' : ''}">
+            <fmt:message key="nav.dashboard"/>
+        </a>
+        <a href="${pageContext.request.contextPath}/subjects"
+           class="${currentPath == '/subjects' ? 'active' : ''}">
+            <fmt:message key="nav.subjects"/>
+        </a>
+        <a href="${pageContext.request.contextPath}/topics"
+           class="${currentPath == '/topics' ? 'active' : ''}">
+            <fmt:message key="nav.topics"/>
+        </a>
+        <a href="${pageContext.request.contextPath}/sessions"
+           class="${currentPath == '/sessions' ? 'active' : ''}">
+            <fmt:message key="nav.sessions"/>
+        </a>
+        <a href="${pageContext.request.contextPath}/calendar"
+           class="${currentPath == '/calendar' ? 'active' : ''}">
+            <fmt:message key="nav.calendar"/>
+        </a>
+        <a href="${pageContext.request.contextPath}/progress"
+           class="${currentPath == '/progress' ? 'active' : ''}">
+            <fmt:message key="nav.progress"/>
+        </a>
+        <c:if test="${sessionScope.currentUser != null && sessionScope.currentUser.admin}">
+            <a href="${pageContext.request.contextPath}/admin/users"
+               class="${currentPath == '/admin/users' ? 'active' : ''}">
+                <fmt:message key="nav.adminUsers"/>
+            </a>
+        </c:if>
+    </nav>
+    <div class="toolbar">
+        <div class="lang-switch">
+            <span><fmt:message key="nav.language"/>:</span>
+            <a href="${langEnUrl}" class="${sessionScope.lang == 'en' ? 'active-lang' : ''}">
+                <fmt:message key="nav.english"/>
+            </a>
+            <a href="${langEsUrl}" class="${sessionScope.lang == 'es' ? 'active-lang' : ''}">
+                <fmt:message key="nav.spanish"/>
+            </a>
+        </div>
+        <span class="user-pill">${sessionScope.currentUser.name} (${sessionScope.currentUser.role})</span>
+        <form action="${pageContext.request.contextPath}/logout" method="post">
+            <input type="hidden" name="_csrf" value="${csrfToken}">
+            <button type="submit" class="btn btn-secondary">
+                <fmt:message key="auth.logout"/>
+            </button>
+        </form>
+    </div>
+</header>
