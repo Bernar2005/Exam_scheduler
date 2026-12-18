@@ -1,5 +1,7 @@
 # Exam_scheduler
 
+[Live Swagger API documentation](https://examscheduler-ten.vercel.app/docs/index.html) | [API reference](API_DOCUMENTATION.md) | [OpenAPI specification](openapi.yaml)
+
 Full-stack Java web app for planning revision sessions, tracking progress, and analyzing study habits.
 
 ## Stack
