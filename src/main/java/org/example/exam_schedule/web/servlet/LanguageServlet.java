@@ -4,6 +4,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URI;
 import java.util.Set;
 
 @WebServlet("/set-language")
@@ -19,9 +20,27 @@ public class LanguageServlet extends BaseServlet {
             request.getSession().setAttribute("lang", lang);
         }
 
-        if (redirect == null || redirect.isBlank() || !redirect.startsWith("/")) {
+        if (!isLocalRedirect(redirect)) {
             redirect = "/dashboard";
         }
         response.sendRedirect(request.getContextPath() + redirect);
+    }
+
+    private boolean isLocalRedirect(String redirect) {
+        if (redirect == null || redirect.isBlank()) {
+            return false;
+        }
+        try {
+            URI uri = URI.create(redirect);
+            String path = uri.getRawPath();
+            return !uri.isAbsolute()
+                    && uri.getRawAuthority() == null
+                    && path != null
+                    && path.startsWith("/")
+                    && !path.startsWith("//")
+                    && !path.contains("\\");
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
     }
 }

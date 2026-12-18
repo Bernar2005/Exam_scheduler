@@ -29,13 +29,19 @@ public final class ValidationUtil {
     }
 
     public static boolean isValidPassword(String password) {
-        if (password == null) {
+        if (password == null || password.length() < 8) {
             return false;
         }
-        return password.length() >= 8
-                && password.matches(".*[A-Z].*")
-                && password.matches(".*[a-z].*")
-                && password.matches(".*\\d.*");
+        boolean hasUppercase = false;
+        boolean hasLowercase = false;
+        boolean hasDigit = false;
+        for (int i = 0; i < password.length(); i++) {
+            char character = password.charAt(i);
+            hasUppercase |= character >= 'A' && character <= 'Z';
+            hasLowercase |= character >= 'a' && character <= 'z';
+            hasDigit |= character >= '0' && character <= '9';
+        }
+        return hasUppercase && hasLowercase && hasDigit;
     }
 
     public static Integer parsePositiveInteger(String value) {
