@@ -21,6 +21,11 @@ public class LocaleFilter implements Filter {
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         HttpServletRequest httpRequest = (HttpServletRequest) request;
+        String path = httpRequest.getRequestURI().substring(httpRequest.getContextPath().length());
+        if (!BrowserRoutes.isPage(path)) {
+            chain.doFilter(request, response);
+            return;
+        }
         HttpSession session = httpRequest.getSession();
 
         String requestedLanguage = httpRequest.getParameter("lang");

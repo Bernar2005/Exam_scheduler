@@ -70,7 +70,7 @@ final class DatabaseWebSession implements HttpSession {
                     touch.setLong(1,now);touch.setString(2,id);
                     if(touch.executeUpdate()!=1)return null;
                 }
-                session.cookie(session.timeout);return session;
+                return session;
             }
         } catch(Exception e){throw new IllegalStateException("Could not read browser session.",e);}
     }
@@ -97,7 +97,7 @@ final class DatabaseWebSession implements HttpSession {
     private void cookie(int age) {
         String path=request.getContextPath().isEmpty()?"/":request.getContextPath();
         boolean secure=request.isSecure() || "https".equalsIgnoreCase(request.getHeader("X-Forwarded-Proto"));
-        response.addHeader("Set-Cookie",COOKIE+"="+(age==0?"":id)+"; Path="+path+"; Max-Age="+age+
+        response.addHeader("Set-Cookie",COOKIE+"="+(age==0?"":id)+"; Path="+path+(age==0?"; Max-Age=0":"")+
                 "; HttpOnly; SameSite=Lax"+(secure?"; Secure":""));
         response.setHeader("Cache-Control","no-store");
     }
@@ -106,7 +106,7 @@ final class DatabaseWebSession implements HttpSession {
     @Override public String getId(){return id;}
     @Override public long getLastAccessedTime(){check();return accessed*1000;}
     @Override public ServletContext getServletContext(){return request.getServletContext();}
-    @Override public void setMaxInactiveInterval(int interval){check();timeout=interval>0?interval:1800;save();cookie(timeout);}
+    @Override public void setMaxInactiveInterval(int interval){check();timeout=interval>0?interval:1800;save();}
     @Override public int getMaxInactiveInterval(){check();return timeout;}
     @Override public Object getAttribute(String name){check();return attributes.get(name);}
     @Override public Enumeration<String> getAttributeNames(){check();return Collections.enumeration(new ArrayList<>(attributes.keySet()));}

@@ -46,7 +46,7 @@ public class CsrfFilter implements Filter {
             chain.doFilter(request, response);
             return;
         }
-        if (isStaticAsset(path)) {
+        if (isStaticAsset(path) || (("GET".equals(httpRequest.getMethod()) || "HEAD".equals(httpRequest.getMethod())) && !BrowserRoutes.isPage(path))) {
             chain.doFilter(request, response);
             return;
         }
@@ -64,6 +64,14 @@ public class CsrfFilter implements Filter {
                 httpResponse.setContentType("application/json");
                 httpResponse.setCharacterEncoding("UTF-8");
                 httpResponse.getWriter().write("{\"error\":{\"code\":\"csrf_invalid\",\"message\":\"Fetch /api/v1/auth/csrf and send its token in X-CSRF-Token.\"}}");
+                return;
+            }
+            // Never process or replay credentials when the form has expired.
+            // Redirect to a fresh GET so refreshing cannot resubmit the POST.
+            if (method.equals("POST") && (path.equals("/login") || path.equals("/register"))) {
+                httpResponse.setHeader("Cache-Control", "no-store");
+                httpResponse.setStatus(HttpServletResponse.SC_SEE_OTHER);
+                httpResponse.setHeader("Location", httpRequest.getContextPath() + path + "?expired=1");
                 return;
             }
             httpResponse.sendError(HttpServletResponse.SC_FORBIDDEN, "Invalid security token. Refresh the page and try again.");

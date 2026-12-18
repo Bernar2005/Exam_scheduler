@@ -25,6 +25,9 @@ public class RegisterServlet extends BaseServlet {
             redirect(request, response, "/dashboard");
             return;
         }
+        if ("1".equals(request.getParameter("expired"))) {
+            request.setAttribute("error", "Your form expired. Please try again.");
+        }
         moveFlashToRequest(request);
         forward(request, response, "register.jsp");
     }

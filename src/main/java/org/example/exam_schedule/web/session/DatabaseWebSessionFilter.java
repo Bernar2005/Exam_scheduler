@@ -1,6 +1,7 @@
 package org.example.exam_schedule.web.session;
 
 import jakarta.servlet.*;
+import org.example.exam_schedule.web.filter.BrowserRoutes;
 import jakarta.servlet.http.*;
 import java.io.IOException;
 
@@ -11,7 +12,7 @@ public class DatabaseWebSessionFilter implements Filter {
         HttpServletRequest q=(HttpServletRequest)request;
         HttpServletResponse r=(HttpServletResponse)response;
         String path=q.getRequestURI().substring(q.getContextPath().length());
-        if(path.startsWith("/api/") || path.startsWith("/assets/") || path.equals("/openapi.yaml")) {
+        if(!BrowserRoutes.isPage(path) && ("GET".equals(q.getMethod()) || "HEAD".equals(q.getMethod())) || path.startsWith("/api/") || path.startsWith("/assets/")) {
             chain.doFilter(request,response);return;
         }
         chain.doFilter(new WebRequest(q,r),response);
