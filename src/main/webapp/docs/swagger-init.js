@@ -1,7 +1,7 @@
 window.addEventListener("load", function () {
   const csrfUrl = new URL("../api/v1/auth/csrf", window.location.href);
   SwaggerUIBundle({
-    url: new URL("../openapi.yaml", window.location.href).href,
+    url: new URL("../api-docs/spec.yaml?v=2", window.location.href).href,
     dom_id: "#swagger-ui",
     deepLinking: true,
     withCredentials: true,
@@ -20,7 +20,9 @@ window.addEventListener("load", function () {
         if (request.headers instanceof Headers) {
           request.headers.set("X-CSRF-Token", data.csrfToken);
         } else {
-          request.headers = { ...request.headers, "X-CSRF-Token": data.csrfToken };
+          const headers = new Headers(request.headers || {});
+          headers.set("X-CSRF-Token", data.csrfToken);
+          request.headers = Object.fromEntries(headers.entries());
         }
       }
       return request;

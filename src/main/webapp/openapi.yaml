@@ -7,10 +7,8 @@ info:
     study sessions, and progress. Mutating requests require a CSRF token tied
     to the same EXAM_API_SESSION cookie. Signed API sessions work across container instances and expire after eight hours.
 servers:
-  - url: ./api/v1
+  - url: /api/v1
     description: Current hosted application
-  - url: http://localhost:8080/Exam_Schedule-1.0-SNAPSHOT/api/v1
-    description: Local Tomcat deployment
 tags:
   - name: Authentication
   - name: Subjects
