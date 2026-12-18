@@ -1,0 +1,496 @@
+openapi: 3.0.3
+info:
+  title: Exam Scheduler API
+  version: 1.0.0
+  description: >-
+    Session-based API for managing a user's exam revision subjects, topics,
+    study sessions, and progress. Mutating requests require a CSRF token tied
+    to the same JSESSIONID cookie.
+servers:
+  - url: /api/v1
+    description: Current hosted application
+  - url: http://localhost:8080/Exam_Schedule-1.0-SNAPSHOT/api/v1
+    description: Local Tomcat deployment
+tags:
+  - name: Authentication
+  - name: Subjects
+  - name: Topics
+  - name: Study sessions
+  - name: Progress
+paths:
+  /:
+    get:
+      tags: [Authentication]
+      summary: Get API entry-point information
+      responses:
+        '200':
+          description: API name, version, and common route paths
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /auth/csrf:
+    get:
+      tags: [Authentication]
+      summary: Get the CSRF token for the current session
+      description: Also creates the session and returns its JSESSIONID cookie if needed.
+      security: []
+      responses:
+        '200':
+          description: CSRF token and session cookie
+          headers:
+            Set-Cookie:
+              description: Session cookie; retain it for subsequent requests.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [csrfToken]
+                properties:
+                  csrfToken: { type: string }
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Sign in
+      description: >-
+        First GET /auth/csrf and retain its cookie and token. Send the token in
+        X-CSRF-Token. Login rotates the session ID and invalidates that CSRF
+        token; GET /auth/csrf again after login before any later write request.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example: { email: user@example.com, password: your-password }
+      responses:
+        '200':
+          description: Signed in; keep the returned session cookie
+          headers:
+            Set-Cookie:
+              description: Rotated JSESSIONID session cookie.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/InvalidCredentials' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+  /auth/me:
+    get:
+      tags: [Authentication]
+      summary: Get the signed-in user
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Current user's public profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Sign out
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204': { description: Signed out; session is invalidated }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+  /subjects:
+    get:
+      tags: [Subjects]
+      summary: List the signed-in user's subjects
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Subject list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Subjects]
+      summary: Create a subject
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubjectInput' }
+            example: { subjectName: Biology }
+      responses:
+        '201':
+          description: Subject created
+          headers:
+            Location: { schema: { type: string }, description: URL of the new subject }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+  /subjects/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Subjects]
+      summary: Get one subject
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Subject
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Subjects]
+      summary: Rename a subject
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubjectInput' }
+            example: { subjectName: Chemistry }
+      responses:
+        '200':
+          description: Updated subject
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Subjects]
+      summary: Delete a subject
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204': { description: Subject deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /topics:
+    get:
+      tags: [Topics]
+      summary: List the signed-in user's topics
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Topic list, including parent subject names
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Topic' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Topics]
+      summary: Create a topic under one of the user's subjects
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TopicInput' }
+            example: { subjectId: 1, topicName: Cell structure, estimatedTime: 60 }
+      responses:
+        '201':
+          description: Topic created
+          headers:
+            Location: { schema: { type: string }, description: URL of the new topic }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Topic' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /topics/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Topics]
+      summary: Get one topic
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Topic
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Topic' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Topics]
+      summary: Update a topic
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TopicInput' }
+      responses:
+        '200':
+          description: Updated topic
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Topic' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Topics]
+      summary: Delete a topic
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204': { description: Topic deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /sessions:
+    get:
+      tags: [Study sessions]
+      summary: List the signed-in user's study sessions
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Study session list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StudySession' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Study sessions]
+      summary: Schedule a study session
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudySessionInput' }
+            example: { topicId: 1, scheduledDate: '2026-12-20', scheduledTime: '09:00', duration: 60, status: planned }
+      responses:
+        '201':
+          description: Session scheduled
+          headers:
+            Location: { schema: { type: string }, description: URL of the new session }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudySession' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /sessions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Study sessions]
+      summary: Get one study session
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Study session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudySession' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Study sessions]
+      summary: Update a study session
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudySessionInput' }
+      responses:
+        '200':
+          description: Updated study session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudySession' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Study sessions]
+      summary: Delete a study session
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204': { description: Study session deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /progress:
+    get:
+      tags: [Progress]
+      summary: Get progress grouped by subject
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Progress summaries for the signed-in user
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProgressSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+  parameters:
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: Token returned by GET /auth/csrf in this same session.
+      schema: { type: string }
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+    User:
+      type: object
+      properties:
+        userId: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { type: string }
+        message: { type: string, description: Present in the login response. }
+    SubjectInput:
+      type: object
+      required: [subjectName]
+      properties:
+        subjectName: { type: string, minLength: 2, maxLength: 100 }
+    Subject:
+      allOf:
+        - $ref: '#/components/schemas/SubjectInput'
+        - type: object
+          properties:
+            subjectId: { type: integer }
+    TopicInput:
+      type: object
+      required: [subjectId, topicName, estimatedTime]
+      properties:
+        subjectId: { type: integer, minimum: 1 }
+        topicName: { type: string, minLength: 2, maxLength: 100 }
+        estimatedTime: { type: integer, minimum: 1, description: Estimated time in minutes. }
+    Topic:
+      allOf:
+        - $ref: '#/components/schemas/TopicInput'
+        - type: object
+          properties:
+            topicId: { type: integer }
+            subjectName: { type: string, description: Included in topic reads. }
+    StudySessionInput:
+      type: object
+      required: [topicId, scheduledDate, scheduledTime, duration]
+      properties:
+        topicId: { type: integer, minimum: 1 }
+        scheduledDate: { type: string, format: date, example: '2026-12-20' }
+        scheduledTime: { type: string, example: '09:00', description: ISO local time, HH:mm. }
+        duration: { type: integer, minimum: 1, description: Duration in minutes. }
+        status: { type: string, enum: [planned, completed], default: planned }
+    StudySession:
+      allOf:
+        - $ref: '#/components/schemas/StudySessionInput'
+        - type: object
+          properties:
+            sessionId: { type: integer }
+            topicName: { type: string }
+            subjectId: { type: integer }
+            subjectName: { type: string }
+    ProgressSummary:
+      type: object
+      properties:
+        progressId: { type: integer }
+        subjectId: { type: integer }
+        subjectName: { type: string }
+        completionPercentage: { type: number, format: double }
+        totalSessions: { type: integer }
+        completedSessions: { type: integer }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+  responses:
+    BadRequest:
+      description: Invalid JSON or field values
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    InvalidCredentials:
+      description: Email or password is incorrect
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: No valid signed-in session
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    CsrfError:
+      description: Missing or invalid CSRF token, or token from another session
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Resource does not exist or belongs to another user
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
