@@ -33,7 +33,15 @@ public class ApiServlet extends HttpServlet {
         try {
             if(path.equals("/")&&method.equals("GET")){write(resp,200,map("name","Exam Schedule API","version","v1","csrfToken","/api/v1/auth/csrf","login","/api/v1/auth/login","subjects","/api/v1/subjects","topics","/api/v1/topics","sessions","/api/v1/sessions","progress","/api/v1/progress"));return;}
             if(path.equals("/auth/csrf")&&method.equals("GET")){ApiSession.State state=ApiSession.read(req);if(state==null)state=ApiSession.issue(req,resp,null);write(resp,200,Map.of("csrfToken",ApiSession.csrf(state)));return;}
-            if(path.equals("/auth/login")){if(method.equals("POST")){login(req,resp);}else{method(resp,"POST");}return;}
+            if(path.equals("/auth/login")){
+                if(method.equals("GET")){
+                    resp.setHeader("Cache-Control","no-store");
+                    resp.setStatus(HttpServletResponse.SC_SEE_OTHER);
+                    resp.setHeader("Location",req.getContextPath()+"/login");
+                }else if(method.equals("POST")){login(req,resp);}
+                else{method(resp,"GET, POST");}
+                return;
+            }
             if(path.equals("/auth/logout")&&method.equals("POST")){ApiSession.clear(req,resp);resp.setStatus(204);return;}
             SessionUser u=currentUser(req);if(u==null){error(resp,401,"unauthorized","Log in to use this API.");return;}
             if(path.equals("/auth/me")&&method.equals("GET")){write(resp,200,map("userId",u.getUserId(),"name",u.getName(),"email",u.getEmail(),"role",u.getRole()));return;}
